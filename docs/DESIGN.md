@@ -1,6 +1,6 @@
 # Void Frontier: Design Doc (v0.1)
 
-> Status: draft for step 1. Values are placeholders to be tuned in play-testing. Items marked **[OPEN]** need a decision.
+> Status: draft for step 1. Values are placeholders to be tuned in play-testing. Items marked **[OPEN]** need a decision (none right now).
 
 ## 1. Pitch
 You are the captain of a worn-down ship with a full crew, scraping a living on a lawless frontier. You choose where to fly on a static hex map of the star system. Each hex's celestial body decides what work is available. Pirates, rivals and the main story push back, and fights play out as real-time-with-pause ship-to-ship battles in the style of FTL.
@@ -107,7 +107,7 @@ Manning the Engines station and powering it more raise dodge on top of these bas
 
 ### 5.5 Boarding and capture (XCOM-style tactical mode)
 - If your ship has a **Boarding Bay**, you can pick up to N crew (depending on the bay's level) and launch a **boarding party** at the enemy ship.
-- The Boarding Bay charges like a weapon, and launching it needs the enemy's shields to be down. **[OPEN]** Or does it ignore shields?
+- The Boarding Bay charges like a weapon, and launching it **needs the enemy's shields to be down**. Shields knocked out **temporarily by Ion weapons** count, which opens a short boarding window.
 - Launching it **switches the game mode**. Real-time ship combat freezes and play moves to a **turn-based XCOM-style tactical battle inside the enemy ship**.
   - **Map:** built from the enemy ship's room layout. Each room becomes a block of tiles, doors are chokepoints, and systems and consoles are cover or objectives.
   - **Units:** your boarding party against the enemy crew. Each unit has 2 action points per turn (move, shoot, overwatch, use item, hack console) and uses the crew member's Combat skill, HP and race traits.
@@ -116,7 +116,7 @@ Manning the Engines station and powering it more raise dodge on top of these bas
   - **Capture:** all enemy crew are killed or surrender, and the ship is yours. Keep it (swap ships), strip it for parts and weapons, or sell it at a station.
   - **Retreat:** pull surviving boarders back through the bay and return to ship combat.
   - **Wiped out:** the boarders are lost (permadeath per crew member) and ship combat resumes.
-- **[OPEN]** When enemies board *your* ship, do you defend in the XCOM mode too, or in FTL-style room combat?
+- **Defending:** when enemies board *your* ship, play also switches to the XCOM-style mode on a map of your ship. Your crew fight from the rooms they were in, and losing means the enemy captures your ship, which ends the run (permadeath).
 
 ## 6. Resources
 Credits, Fuel, Ore, Gas, Scrap (repairs), Missiles, Data. Fuel is the core pressure that pushes you to keep working.
