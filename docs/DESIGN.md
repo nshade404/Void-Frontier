@@ -84,6 +84,7 @@ Manning the Engines station and powering it more raise dodge on top of these bas
   - **Shields** (a layer that blocks one hit, then recharges)
   - **Weapons** (powers weapon mounts)
   - **Oxygen**, **Medbay**, **Sensors**, **Doors**
+  - **Boarding Bay** (optional room; lets you send a boarding party, see 5.5)
 - **Reactor power:** a limited number of power bars shared between systems.
 - **System damage:** each damaged bar takes power away until it's repaired.
 
@@ -100,9 +101,22 @@ Manning the Engines station and powering it more raise dodge on top of these bas
 - Hits damage hull HP plus the targeted room's system, and can start fires, breaches or crew injuries.
 
 ### 5.4 Ending a fight
-- **Win:** enemy hull reaches 0 (salvage), or their crew is all dead (bigger salvage, ship can be captured **[OPEN]**).
+- **Win:** enemy hull reaches 0 (salvage only), or the enemy ship is **captured** by boarding (see 5.5).
 - **Flee:** charge the FTL drive (needs Piloting and Engines working).
 - **Lose:** your hull reaches 0, which is **permadeath**: the run ends and you start a new campaign (roguelike). Saving is only for suspending a run, not reloading it.
+
+### 5.5 Boarding and capture (XCOM-style tactical mode)
+- If your ship has a **Boarding Bay**, you can pick up to N crew (depending on the bay's level) and launch a **boarding party** at the enemy ship.
+- The Boarding Bay charges like a weapon, and launching it needs the enemy's shields to be down. **[OPEN]** Or does it ignore shields?
+- Launching it **switches the game mode**. Real-time ship combat freezes and play moves to a **turn-based XCOM-style tactical battle inside the enemy ship**.
+  - **Map:** built from the enemy ship's room layout. Each room becomes a block of tiles, doors are chokepoints, and systems and consoles are cover or objectives.
+  - **Units:** your boarding party against the enemy crew. Each unit has 2 action points per turn (move, shoot, overwatch, use item, hack console) and uses the crew member's Combat skill, HP and race traits.
+  - **Ship damage carries over:** fires, breaches and destroyed systems from the space battle appear on the tactical map as hazards and broken cover.
+- **Outcomes:**
+  - **Capture:** all enemy crew are killed or surrender, and the ship is yours. Keep it (swap ships), strip it for parts and weapons, or sell it at a station.
+  - **Retreat:** pull surviving boarders back through the bay and return to ship combat.
+  - **Wiped out:** the boarders are lost (permadeath per crew member) and ship combat resumes.
+- **[OPEN]** When enemies board *your* ship, do you defend in the XCOM mode too, or in FTL-style room combat?
 
 ## 6. Resources
 Credits, Fuel, Ore, Gas, Scrap (repairs), Missiles, Data. Fuel is the core pressure that pushes you to keep working.
@@ -118,6 +132,7 @@ Story hexes unlock as the campaign goes on. Details come in a later step.
 | Turns | `UTurnManagerSubsystem` | Runs the per-hex re-roll, threat drift and mission expiry |
 | Campaign | `UCampaignSaveGame`, `UCaptainRaceData`, `UCrewRaceData`, `UEngineData` | Seed, turn, ship and crew state, revealed and scanned hexes. A single save slot per run (permadeath) |
 | Combat | `AShipPawn`, `URoomComponent`, `UShipSystemComponent`, `ACrewCharacter`, `UWeaponComponent` | Real-time-with-pause on a 2D/2.5D side view |
+| Boarding | `ABoardingGameMode`, `ATacticalGridActor`, `UTacticalUnitComponent`, `UActionPointComponent` | Builds the tactical grid from the enemy ship's room layout, then runs the turn order and AI |
 | UI | UMG widgets: hex info panel, mission board, combat HUD and targeting | |
 
 ## 9. Build steps
@@ -125,5 +140,6 @@ Story hexes unlock as the campaign goes on. Details come in a later step.
 2. Unreal project skeleton plus the hex system map (generate, render, click-to-travel)
 3. Turn system: mission and threat re-rolls, mission board UI
 4. Combat prototype: two ships, rooms, crew movement, weapon charging and targeting
-5. Captain races, crew skills and resources wired into the game
-6. Main story hooks, polish and art
+5. Boarding: Boarding Bay, switching to the XCOM-style tactical mode, ship capture
+6. Captain races, crew skills and resources wired into the game
+7. Main story hooks, polish and art
