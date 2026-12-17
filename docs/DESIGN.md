@@ -137,7 +137,7 @@ Story hexes unlock as the campaign goes on. Details come in a later step.
 
 ## 9. Build steps
 1. **Design doc** (this doc) ✅
-2. Unreal project skeleton plus the hex system map (generate, render, click-to-travel)
+2. Unreal project skeleton plus the hex system map (generate, render, click-to-travel) ✅
 3. Turn system: mission and threat re-rolls, mission board UI
 4. Combat prototype: two ships, rooms, crew movement, weapon charging and targeting
 5. Boarding: Boarding Bay, switching to the XCOM-style tactical mode, ship capture
