@@ -17,8 +17,8 @@ You are the captain of a worn-down ship with a full crew, scraping a living on a
 ## 3. System map (hex grid)
 - **Static layout:** the hex grid and each hex's celestial feature are authored or seeded once and **never change** during a campaign.
 - **Dynamic contents:** each turn, every hex re-rolls its **mission board**, **threat level** and **events** using weighted tables keyed to its feature.
-- **Travel:** click a hex to see its info panel, then confirm to travel. Moving costs fuel per hex, and only adjacent hexes (or a jump range set by the ship's engines) can be reached. **[OPEN]** Should one travel action cross several hexes, or exactly one hex per turn?
-- **Fog of war:** **[OPEN]** Are distant hexes fully visible, or only their feature until you scan or visit them?
+- **Travel:** click a hex to see its info panel, then confirm to travel. One jump takes 1 turn. The installed **engine** sets the jump range (in hexes) and the fuel cost per jump, and it also affects combat stats (see 3.3).
+- **Fog of war:** unexplored hexes are hidden. A hex is **revealed permanently** once it's in sensor range or visited, which shows its celestial feature. Its missions and threats show as **???** until the hex is **scanned** (by visiting it or using a scan action).
 
 ### 3.1 Celestial features → missions
 | Feature | Mission types | Typical rewards | Hazards |
@@ -39,9 +39,21 @@ Each feature also sets the **combat backdrop** and can add a **battle modifier**
 - A mission expires after N turns (default 2-4), so the board feels alive.
 - **Threat level** (0-5) drifts each turn and goes up next to pirate-held hexes. It sets the chance of an ambush on arrival and the strength of enemies.
 - Story missions are fixed to specific hexes and don't re-roll.
+- Scanned info is only good for the current turn. When the board re-rolls, a hex's missions go back to **???** unless you are in it or it's in sensor scan range.
+
+### 3.3 Engines (travel ↔ combat trade-off)
+Engines are a design trade-off, not a straight upgrade. Placeholder values:
+
+| Engine | Jump range | Fuel per jump | Combat dodge | Other combat effects |
+|---|---|---|---|---|
+| Heavy Thruster (slow) | 1 hex | 1 | High (+15%) | Slow FTL flee charge |
+| Standard Drive | 2 hexes | 2 | Medium (+5%) | Normal flee charge |
+| Jump Drive (fast) | 3 hexes | 3 | Low (+0%) | Fast flee charge |
+
+Manning the Engines station and powering it more raise dodge on top of these base values.
 
 ## 4. Captain and crew
-- **Captain race** (chosen at the start) gives ship-wide buffs. Placeholder races:
+- **Captain race** (chosen at the start) gives **ship-wide** buffs, such as faster automatic repairs or faster weapon charging. Placeholder races:
 
 | Race | Flavor | Ship buff | Drawback |
 |---|---|---|---|
@@ -50,7 +62,16 @@ Each feature also sets the **combat backdrop** and can add a **battle modifier**
 | Ixari | Gas-born symbionts | Gas harvesting without the special scoop, +1 fuel efficiency | Lower hull HP |
 | Synth | Ex-industrial AIs | Systems repair 25% faster, no oxygen penalty for the captain | Crew morale −1 |
 
-- **Crew:** each crew member has a race, skills (Piloting, Engines, Weapons, Shields, Repair, Combat) that improve with use, HP and morale. **[OPEN]** Do crew of other races (not the captain) also give their own small bonuses?
+- **Crew:** each crew member has a race, skills (Piloting, Engines, Weapons, Shields, Repair, Combat) that improve with use, HP and morale.
+- **Crew race bonuses apply only to the station that crew member is manning**, never to the whole ship. Placeholder examples:
+
+| Crew race | Station bonus while manning |
+|---|---|
+| Voltari (electric beings) | +2 free power to the system they man |
+| Vossk | Weapons in the manned room charge 15% faster |
+| Ixari | +10% dodge when manning Piloting or Engines |
+| Synth | Manned system repairs itself slowly; doesn't need oxygen |
+| Human (Belter) | Repairs in the manned room are 25% faster |
 - Crew can be hired at stations, rescued on missions, or lost permanently in combat.
 
 ## 5. Ship-to-ship combat (FTL-style)
@@ -81,7 +102,7 @@ Each feature also sets the **combat backdrop** and can add a **battle modifier**
 ### 5.4 Ending a fight
 - **Win:** enemy hull reaches 0 (salvage), or their crew is all dead (bigger salvage, ship can be captured **[OPEN]**).
 - **Flee:** charge the FTL drive (needs Piloting and Engines working).
-- **Lose:** your hull reaches 0 and the run is over. **[OPEN]** Does the campaign use permadeath (roguelike) or a save-and-continue setup?
+- **Lose:** your hull reaches 0, which is **permadeath**: the run ends and you start a new campaign (roguelike). Saving is only for suspending a run, not reloading it.
 
 ## 6. Resources
 Credits, Fuel, Ore, Gas, Scrap (repairs), Missiles, Data. Fuel is the core pressure that pushes you to keep working.
@@ -95,7 +116,7 @@ Story hexes unlock as the campaign goes on. Details come in a later step.
 | Hex map | `FHexCoord` (axial q,r), `UHexGridSubsystem`, `AHexTileActor` | Axial coordinates, neighbor and distance math, click selection |
 | Data | `UCelestialFeatureData` (DataAsset), `UMissionTable` (DataTable) | Designers tune the tables without touching code |
 | Turns | `UTurnManagerSubsystem` | Runs the per-hex re-roll, threat drift and mission expiry |
-| Campaign | `UCampaignSaveGame`, `UCaptainRaceData` | Seed, turn, ship and crew state |
+| Campaign | `UCampaignSaveGame`, `UCaptainRaceData`, `UCrewRaceData`, `UEngineData` | Seed, turn, ship and crew state, revealed and scanned hexes. A single save slot per run (permadeath) |
 | Combat | `AShipPawn`, `URoomComponent`, `UShipSystemComponent`, `ACrewCharacter`, `UWeaponComponent` | Real-time-with-pause on a 2D/2.5D side view |
 | UI | UMG widgets: hex info panel, mission board, combat HUD and targeting | |
 
