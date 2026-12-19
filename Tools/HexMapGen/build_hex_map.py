@@ -7,6 +7,10 @@ PLANE = 2 * S / 100.0           # BasicShapes/Plane is 100x100
 at = unreal.AssetToolsHelpers.get_asset_tools()
 eal, mel = unreal.EditorAssetLibrary, unreal.MaterialEditingLibrary
 
+def setp(o, prop, v):
+    try: o.set_editor_property(prop, v)
+    except Exception: unreal.log_warning("VF_NOPROP " + prop)
+
 def import_tex(name, group):
     t = unreal.AssetImportTask()
     t.filename = os.path.join(SRC, name + ".png"); t.destination_path = TEX_DIR
@@ -44,13 +48,17 @@ def mi(name, parent, param, tex):
 try:
     layout = json.load(open(os.path.join(SRC, "layout.json")))
     ui = unreal.TextureGroup.TEXTUREGROUP_UI
-    star = import_tex("T_Starfield", unreal.TextureGroup.TEXTUREGROUP_SKYBOX)
+    star = import_tex("T_Starfield", ui)
+    # no mips/compression so single-pixel stars survive at map zoom
+    star.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+    star.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_EDITOR_ICON)
+    eal.save_loaded_asset(star)
     import_tex("T_HexFrame", ui)
     import_tex("T_HexUnknown", ui)
     mat = sprite_material()
     mi_frame = mi("MI_HexFrame", mat, "SpriteTexture", unreal.load_asset(f"{TEX_DIR}/T_HexFrame"))
     mi_fog = mi("MI_HexUnknown", mat, "SpriteTexture", unreal.load_asset(f"{TEX_DIR}/T_HexUnknown"))
-    mi_star = mi("MI_Starfield", unreal.load_asset(f"{MAT_DIR}/M_Background"), "BackgroundTexture", star)
+    mi_star = mi("MI_Starfield", mat, "SpriteTexture", star)
 
     les = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
     les.load_level(LEVEL)
@@ -62,7 +70,16 @@ try:
             a.set_actor_label("StarfieldBackground")
         if a.get_actor_label() == "StarfieldBackground":
             a.static_mesh_component.set_material(0, mi_star)
-            a.set_actor_scale3d(unreal.Vector(66.0, 33.0, 1.0))   # 6600 x 3300 units, covers 16:9 and 5:4
+            a.set_actor_scale3d(unreal.Vector(62.0, 31.0, 1.0))   # 6200 x 3100 units, covers 16:9 and 5:4
+            a.static_mesh_component.set_editor_property("translucency_sort_priority", -10)
+            unreal.log("VF_BG loc=%s rot=%s hidden=%s" % (a.get_actor_location(), a.get_actor_rotation(), a.is_hidden_ed()))
+        for cam in a.get_components_by_class(unreal.CameraComponent):
+            # ortho width is the horizontal extent: 3800 fits the 3330-unit-wide map on any aspect >= 16:9 height-wise
+            cam.set_editor_property("ortho_width", 3800.0)
+            setp(cam, "override_aspect_ratio_axis_constraint", True)
+            setp(cam, "aspect_ratio_axis_constraint", unreal.AspectRatioAxisConstraint.ASPECT_RATIO_MAINTAIN_XFOV)
+            setp(cam, "update_ortho_planes", False)
+            setp(cam, "use_camera_height_as_view_target", False)
     plane = unreal.load_asset("/Engine/BasicShapes/Plane")
     w, h = 1.5 * S, math.sqrt(3) * S
     span_x, span_y = w * 11, h * 6.5
