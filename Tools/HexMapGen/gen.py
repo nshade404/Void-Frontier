@@ -254,30 +254,109 @@ def unknown_tile():
     img.save(f"{OUT}/T_HexUnknown.png")
 unknown_tile()
 
-def neighbors(c, r):
-    d = [(0, -1), (0, 1), (-1, 0), (1, 0)] + ([(-1, 1), (1, 1)] if c % 2 else [(-1, -1), (1, -1)])
-    return [(c + a, r + b) for a, b in d if 0 <= c + a < COLS and 0 <= r + b < ROWS]
+def station(rng):
+    from PIL import ImageDraw
+    K = 4  # supersample
+    img = Image.new("RGBA", (N * K, N * K)); d = ImageDraw.Draw(img)
+    c0 = N * K / 2
+    hue = rng.random()
+    metal = lambda v: tuple(int(x * 255) for x in hsv(hue, rng.uniform(.0, .15), v)) + (255,)
+    accent = tuple(int(x * 255) for x in hsv(hue, .8, 1)) + (255,)
+    rot = rng.uniform(0, np.pi)
+    style = rng.integers(3)
+    ring_r = N * K * rng.uniform(.24, .34)
+    flat = rng.uniform(.45, 1.0) if style != 2 else 1.0
+    # solar panel arms
+    for k in range(int(rng.choice([2, 3, 4]))):
+        a = rot + k * 2 * np.pi / rng.choice([2, 3, 4]) + np.pi / 4
+        L = N * K * rng.uniform(.3, .44); wdt = N * K * rng.uniform(.03, .05)
+        ca, sa = np.cos(a), np.sin(a)
+        for j in range(int(rng.integers(2, 4))):
+            t0 = L * (.45 + j * .18); t1 = t0 + L * .15
+            pts = [(c0 + ca * t + -sa * o, c0 + sa * t + ca * o) for t, o in ((t0, -wdt), (t1, -wdt), (t1, wdt), (t0, wdt))]
+            d.polygon(pts, fill=tuple(int(x * 255) for x in hsv(.6 + rng.uniform(-.05, .05), .6, .55)) + (255,), outline=metal(.8))
+        d.line([(c0, c0), (c0 + ca * L, c0 + sa * L)], fill=metal(.6), width=int(K * 2))
+    if style in (0, 2):
+        for rr in ([ring_r] if style == 0 else [ring_r, ring_r * .65]):
+            box = [c0 - rr, c0 - rr * flat, c0 + rr, c0 + rr * flat]
+            d.ellipse(box, outline=metal(.75), width=int(K * rng.uniform(4, 7)))
+            for k in range(int(rng.choice([3, 4, 6]))):
+                a = rot + k * 2 * np.pi / 6
+                d.line([(c0, c0), (c0 + np.cos(a) * rr, c0 + np.sin(a) * rr * flat)], fill=metal(.55), width=int(K * 2))
+    else:  # modular truss station
+        for k in range(int(rng.integers(3, 6))):
+            a = rot + rng.uniform(0, 2 * np.pi); t = N * K * rng.uniform(.1, .22)
+            x, y = c0 + np.cos(a) * t, c0 + np.sin(a) * t; m = N * K * rng.uniform(.04, .07)
+            d.line([(c0, c0), (x, y)], fill=metal(.55), width=int(K * 3))
+            d.rectangle([x - m, y - m * .6, x + m, y + m * .6], fill=metal(rng.uniform(.45, .7)), outline=metal(.85))
+    hub = N * K * rng.uniform(.06, .1)
+    d.ellipse([c0 - hub, c0 - hub, c0 + hub, c0 + hub], fill=metal(.7), outline=metal(.95), width=K * 2)
+    d.ellipse([c0 - hub * .45, c0 - hub * .45, c0 + hub * .45, c0 + hub * .45], fill=accent)
+    for _ in range(int(rng.integers(6, 14))):
+        a = rng.uniform(0, 2 * np.pi); t = rng.uniform(.3, 1) * ring_r
+        x, y = c0 + np.cos(a) * t, c0 + np.sin(a) * t * flat; lr = K * rng.uniform(1.5, 2.5)
+        d.ellipse([x - lr, y - lr, x + lr, y + lr], fill=accent if rng.random() < .6 else (255, 80, 60, 255))
+    img = img.resize((N, N), Image.LANCZOS)
+    arr = np.asarray(img, float) / 255
+    glow = gaussian_filter(arr[..., 3], 3) * .35
+    rgb = arr[..., :3] + np.asarray(hsv(hue, .7, 1)) * glow[..., None] * (1 - arr[..., 3:])
+    return np.dstack([np.clip(rgb, 0, 1), np.clip(np.maximum(arr[..., 3], glow), 0, 1)])
 
-kinds = ["Star", "RockyPlanet", "IcePlanet", "GasGiant", "AsteroidBelt", "BlackHole"]
-weights = np.array([.18, .24, .16, .2, .13, .05])
-cells = [(c, r) for c in range(COLS) for r in range(ROWS)]
-START = (0, ROWS // 2)
-revealed = {START, *neighbors(*START)}
-neb = set()
-target = rng.integers(3, 5)
-while len(neb) < target:
-    c, r = cells[rng.integers(len(cells))]
-    if (c, r) not in revealed and all(abs(c - a) + abs(r - b) > 3 for a, b in neb): neb.add((c, r))
-layout, counts = [], {}
-for c, r in cells:
-    e = {"col": c, "row": r, "feature": "Empty", "revealed": (c, r) in revealed, "start": (c, r) == START}
-    if (c, r) in neb:
-        e["feature"] = "Nebula"; e["nebula"] = f"T_Nebula_{len([x for x in layout if 'nebula' in x]):02d}"
-        save(nebula(rng), e["nebula"])
-    elif (c, r) != START and rng.random() < .35:
-        k = str(rng.choice(kinds, p=weights / weights.sum())); i = counts.get(k, 0); counts[k] = i + 1
-        img, sub = body(k, rng)
-        e["feature"] = k; e["variant"] = sub; e["body"] = f"T_Body_{k}_{i:02d}"; save(img, e["body"])
-    layout.append(e)
-json.dump(layout, open(f"{OUT}/layout.json", "w"), indent=1)
-print(counts, sum(counts.values()), "nebulas", sorted(neb), "revealed", len(revealed))
+def ion_star(rng):
+    hue = rng.choice([.5, .55, .6, .7, .78, .45]) + rng.uniform(-.03, .03)
+    col = hsv(hue, .65, 1)
+    d = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2)
+    r = N * rng.uniform(.07, .11)
+    core = np.clip((r - d) / 2, 0, 1)
+    halo = np.exp(-(d / (r * rng.uniform(1.6, 2.4))) ** 2)
+    arcs = np.zeros((N, N))
+    for _ in range(int(rng.integers(5, 11))):
+        a = rng.uniform(0, 2 * np.pi); x, y = cx + np.cos(a) * r, cy + np.sin(a) * r
+        L = rng.uniform(.25, .45) * N; steps = 40
+        for k in range(steps):
+            a += rng.normal(0, .35); x += np.cos(a) * L / steps; y += np.sin(a) * L / steps
+            if 0 <= int(y) < N and 0 <= int(x) < N: arcs[int(y), int(x)] = 1 - k / steps * .6
+            if rng.random() < .06:
+                b = a + rng.choice([-1, 1]) * rng.uniform(.5, 1); bx, by = x, y
+                for j in range(12):
+                    b += rng.normal(0, .4); bx += np.cos(b) * L / steps; by += np.sin(b) * L / steps
+                    if 0 <= int(by) < N and 0 <= int(bx) < N: arcs[int(by), int(bx)] = .6
+    arcs = np.clip(gaussian_filter(arcs, .7) * 3, 0, 1) + gaussian_filter(arcs, 3) * 4
+    pulse = np.clip(1 - np.abs(d - r * rng.uniform(2, 2.8)) / (N * .01), 0, 1) * .5
+    rgb = col * (halo + arcs + pulse)[..., None] + core[..., None]
+    a = np.clip(core + halo + arcs + pulse, 0, 1)
+    return np.dstack([np.clip(rgb, 0, 1), a])
+
+def player_ship():
+    from PIL import ImageDraw
+    K = 4; img = Image.new("RGBA", (N * K, N * K)); d = ImageDraw.Draw(img); u = N * K / 256
+    # nose points to screen-right
+    hull = [(200, 128), (150, 108), (95, 96), (60, 70), (72, 104), (62, 128), (72, 152), (60, 186), (95, 160), (150, 148)]
+    d.polygon([(x * u, y * u) for x, y in hull], fill=(205, 210, 220, 255), outline=(255, 160, 60, 255), width=int(3 * u))
+    d.polygon([(x * u, y * u) for x, y in [(170, 128), (140, 118), (140, 138)]], fill=(90, 200, 255, 255))
+    for y in (112, 144):
+        d.ellipse([(48 * u, (y - 7) * u), (66 * u, (y + 7) * u)], fill=(255, 150, 40, 255))
+    img = img.resize((N, N), Image.LANCZOS)
+    arr = np.asarray(img, float) / 255
+    glow = gaussian_filter(arr[..., 3], 4) * .5
+    rgb = arr[..., :3] + np.array([1, .6, .2]) * glow[..., None] * (1 - arr[..., 3:])
+    save(np.dstack([np.clip(rgb, 0, 1), np.clip(np.maximum(arr[..., 3], glow), 0, 1)]), "T_PlayerShip")
+player_ship()
+
+# Texture pools. The game picks from these without replacement, so no art repeats within a map.
+POOLS = {"Station": 8, "Nebula": 8, "AsteroidBelt": 6, "Planet": 60, "Star": 20, "BlackHole": 6, "IonStar": 10}
+planet_kinds = ["RockyPlanet", "IcePlanet", "GasGiant"]
+variants = {}
+for kind, n in POOLS.items():
+    for i in range(n):
+        name = f"T_{kind}_{i:02d}"
+        if kind == "Station": img = station(rng)
+        elif kind == "Nebula": img = nebula(rng)
+        elif kind == "IonStar": img = ion_star(rng)
+        elif kind == "Planet":
+            img, sub = planet(planet_kinds[i % 3], rng); variants[name] = sub
+        else:
+            img, sub = body(kind, rng); variants[name] = sub
+        save(img, name)
+json.dump(variants, open(f"{OUT}/variants.json", "w"), indent=1)
+print({k: v for k, v in POOLS.items()})
