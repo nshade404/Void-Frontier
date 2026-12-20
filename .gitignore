@@ -21,3 +21,5 @@ Plugins/*/Intermediate/
 *.vcxproj*
 *.xcworkspace
 *.xcodeproj
+
+__pycache__/
